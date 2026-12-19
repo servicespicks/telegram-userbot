@@ -26,12 +26,12 @@ BD_OFFSET = timezone(timedelta(hours=6))
 
 # ৩. মেসেজ শিডিউল
 MESSAGES_SCHEDULE = [
-    {"time": "12:10", "text": "/like bd 10291533820"},
-    {"time": "12:12", "text": "/like bd 7266770972"},
-    {"time": "12:14", "text": "v"},
-    {"time": "12:16", "text": "v"},
-    {"time": "12:18", "text": "/likes 7266770972"},
-    {"time": "12:20", "text": "/likes 10291533820"}
+    {"time": "12:10", "text": "/like bd 9724180089"},
+    {"time": "14:12", "text": "/like bd 2247436479"},
+    {"time": "14:14", "text": "/like bd 10291533820"},
+    {"time": "14:16", "text": "/like bd 7266770972"},
+    {"time": "14:18", "text": "/likes 7266770972"},
+    {"time": "14:20", "text": "/likes 10291533820"}
 ]
 
 client = TelegramClient(StringSession(SESSION_STRING), API_ID, API_HASH)
