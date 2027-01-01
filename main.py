@@ -1,30 +1,26 @@
+import os
 import time
 from datetime import datetime, timezone, timedelta
 from telethon import TelegramClient
 from telethon.sessions import StringSession
-import asyncio
 from threading import Thread
 from flask import Flask
 
-# ১. Render ফ্রি টিয়ার সচল রাখার জন্য ছোট্ট ওয়েব সার্ভার
-app = Flask('')
+# Runtime credentials are read from the hosting provider's environment.
+# Never place real credentials in this file or commit them to GitHub.
+def required_env(name):
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise RuntimeError(f"Missing required environment variable: {name}")
+    return value
 
-@app.route('/')
-def home():
-    return "Telegram Userbot is running 24/7 successfully!"
+API_ID = int(required_env("API_ID"))
+API_HASH = required_env("API_HASH")
+SESSION_STRING = required_env("SESSION_STRING")
+CHAT_ID = int(os.getenv("CHAT_ID", "-1004447970911"))
 
-def run_flask():
-    app.run(host='0.0.0.0', port=8080)
-
-# ২. আপনার টেলিগ্রাম তথ্যগুলো এখানে দিন
-API_ID = 38531343  # আপনার সংখ্যাবাচক API ID
-API_HASH = "822fce332e02a101007fcc0027ed5971"
-SESSION_STRING = "1BVtsOL8Bu7roKkA_8-Ql0L0L-KJvMjKXuJ2VgNHIMhL_w0YJKynLSr32qahLWYYL5D34IJSJ1KzO1L9GeMKWbYrDxMYQl5hm1vfRcHrSPaNJHv0IIMnYBi2An4m8zuLsIFlJY02gOWmJ0VeHKRDD-eCACINL1XBOCV0AgAcT2800Ot-eMjv3UeT_QLiensylAoMCElZ_VWJIVF5fGHg4Wiz-y98Ac5jw2XjpMqJKt2tbx-9HvkFIrSpM0HJmgs36g69X_InrwPjzhtohBWL71QlmoxhvavoJ03fY3cFAzrl13SvS8QdRA0Qc254q1fe5B_mhyQvQhXh4Lgi_FjqVLWvelnG7z54="
-CHAT_ID = -1004447970911  # আপনার গ্রুপের Chat ID
-
+# Keep the existing Bangladesh-time schedule.
 BD_OFFSET = timezone(timedelta(hours=6))
-
-# ৩. মেসেজ শিডিউল
 MESSAGES_SCHEDULE = [
     {"time": "12:10", "text": "/like bd 9724180089"},
     {"time": "14:12", "text": "/like bd 2247436479"},
@@ -34,32 +30,44 @@ MESSAGES_SCHEDULE = [
     {"time": "14:20", "text": "/likes 10291533820"}
 ]
 
+# Lightweight health-check web server (for hosting platforms).
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return "Telegram Userbot is running."
+
+def run_flask():
+    port = int(os.getenv("PORT", "8080"))
+    app.run(host="0.0.0.0", port=port)
+
 client = TelegramClient(StringSession(SESSION_STRING), API_ID, API_HASH)
 
 async def telegram_main():
     await client.start()
-    print("Userbot সফলভাবে ক্লাউডে চালু হয়েছে!")
-    await client.send_message(CHAT_ID, "Userbot ক্লাউড থেকে অনলাইন হয়েছে!")
-    
+    print("Telegram userbot connected.")
+    await client.send_message(CHAT_ID, "Userbot is online.")
+
     last_checked_minute = ""
     while True:
         current_minute = datetime.now(BD_OFFSET).strftime("%H:%M")
-        
+
         if current_minute != last_checked_minute:
             for item in MESSAGES_SCHEDULE:
                 if item["time"] == current_minute:
                     await client.send_message(CHAT_ID, item["text"])
-                    now_bd = datetime.now(BD_OFFSET).strftime('%H:%M:%S')
-                    print(f"[{now_bd} BD] মেসেজ পাঠানো হয়েছে: {item['text']}")
+                    now_bd = datetime.now(BD_OFFSET).strftime("%H:%M:%S")
+                    print(f"[{now_bd} BD] Message sent: {item['text']}")
             last_checked_minute = current_minute
-            
+
         await asyncio.sleep(10)
 
-if __name__ == '__main__':
-    # ব্যাকগ্রাউন্ডে ওয়েব সার্ভার রান করা
-    t = Thread(target=run_flask)
-    t.start()
-    
-    # টেলিগ্রাম ইউজারবট লুপ রান করা
+if __name__ == "__main__":
+    import asyncio
+
+    # Keep the health server in the background.
+    web_thread = Thread(target=run_flask, daemon=True)
+    web_thread.start()
+
     with client:
         client.loop.run_until_complete(telegram_main())
